@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>To-Do App</title>
+<style>
+    /* ===== Global Reset ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(-45deg,#e280d5c5,#e96ae2,#571357,#182848);
+  background-size:400% 400%;
+  animation: bgShift 20s ease infinite;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:40px;
+  color:#333;
+}
+@keyframes bgShift {
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+.app{
+  backdrop-filter: blur(12px);
+  background: rgba(180, 180, 180, 0.623);
+  border:1px solid rgba(255,255,255,0.25);
+  border-radius:16px;
+  padding:24px;
+  width:100%;
+  max-width:960px;
+  box-shadow:0 12px 40px rgba(0,0,0,.3);
+}
+header h1{
+  text-align:center;
+  margin-bottom:24px;
+  font-weight:700;
+  color:#18ff5ddc;
+  text-shadow:0 0 8px rgba(49, 49, 49, 0.178);
+}
+
+/* ===== List controls ===== */
+.list-controls{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-bottom:28px;
+}
+.list-controls input{
+  padding:10px 14px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.4);
+  background:rgba(255,255,255,0.2);
+  color:#000000;
+  min-width:220px;
+  outline:none;
+  transition: all .2s ease;
+}
+.list-controls input:focus{
+  background:rgba(255,255,255,0.3);
+}
+.list-controls button{
+  padding:10px 16px;
+  border:none;
+  border-radius:10px;
+  background:#4b6cb7;
+  color:white;
+  cursor:pointer;
+  font-weight:600;
+  transition:transform .15s ease;
+}
+.list-controls button:hover{transform:scale(1.05);}
+
+/* ===== List Card ===== */
+.list{
+  background: rgba(255,255,255,0.15);
+  border:1px solid rgba(255,255,255,0.3);
+  border-radius:12px;
+  margin-bottom:24px;
+  padding:16px;
+  backdrop-filter: blur(10px);
+  color:#000000;
+  box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+.list header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+.list header h2{font-size:1.3rem;}
+.list header button{
+  padding:6px 10px;
+  font-size:0.8rem;
+  background:#d9534f;
+  color:white;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  transition:opacity .2s ease;
+}
+.list header button:hover{transform:scale(1.05)}
+
+/* ===== Task Inputs ===== */
+.task-inputs{
+  display:flex;
+  gap:8px;
+  margin-bottom:12px;
+}
+.task-inputs input[type="text"],
+.task-inputs input[type="datetime-local"]{
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.3);
+  background:rgba(255,255,255,0.2);
+  color:#000000;
+  flex:1;
+  outline:none;
+  min-width:0;
+}
+.task-inputs input:focus{background:rgba(255,255,255,0.3);}
+.task-inputs button{
+  padding:8px 12px;
+  border:none;
+  border-radius:8px;
+  background:#4b6cb7;
+  color:rgb(0, 0, 0);
+  cursor:pointer;
+  transition:transform .15s ease;
+}
+.task-inputs button:hover{transform:scale(1.05);}
+
+/* ===== Tasks ===== */
+.tasks li{
+  list-style:none;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,0.2);
+}
+.tasks li:last-child{border-bottom:none;}
+.task-left{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.task-left input[type="checkbox"]{
+  width:18px;height:18px;cursor:pointer;
+}
+.task-left span.completed{
+  text-decoration:line-through;
+  opacity:0.6;
+}
+.task-time{
+  font-size:0.8rem;
+  opacity:0.8;
+  
+}
+.task-actions{
+  display:flex;
+  gap:6px;
+}
+.task-actions button{
+  padding:4px 8px;
+  border:none;
+  border-radius:6px;
+  font-size:0.8rem;
+  cursor:pointer;
+  transition:opacity .2s ease;
+}
+.task-actions .edit{background:#4b6cb7;color:white;}
+.task-actions .delete{background:#d9534f;color:white;}
+.task-actions button:hover{opacity:0.8;}
+
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📝 My To-Do Lists</h1>
+    </header>
+
+    <section class="list-controls">
+      <input id="new-list-input" type="text" placeholder="New list name">
+      <button id="add-list-btn">➕ Add List</button>
+    </section>
+    
+    <div id="lists-container"><!-- lists appear here --></div>
+  </div>
+  
+<script>
+const STORAGE_KEY = "todoData";
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+const listsContainer = document.getElementById("lists-container");
+const newListInput = document.getElementById("new-list-input");
+const addListBtn = document.getElementById("add-list-btn");
+
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+function render(){
+  listsContainer.innerHTML = "";
+  data.forEach((list, listIndex) => {
+    const listDiv = document.createElement("div");
+    listDiv.className = "list";
+    listDiv.innerHTML = `
+      <header>
+        <h2>${list.name}</h2>
+        <button data-del-list="${listIndex}">Delete List</button>
+      </header>
+      <div class="task-inputs">
+        <input type="text" placeholder="New task" data-task-input="${listIndex}">
+        <input type="datetime-local" data-task-date="${listIndex}">
+        <button data-add-task="${listIndex}">Add</button>
+      </div>
+      <ul class="tasks" data-task-list="${listIndex}">
+        ${list.tasks.map((task, taskIndex) => `
+          <li>
+            <div class="task-left">
+              <input type="checkbox" data-check="${listIndex}-${taskIndex}" ${task.completed ? "checked":""}>
+              <span class="${task.completed ? "completed":""}">${task.text}</span>
+              ${task.datetime ? `<span class="task-time">(${task.datetime})</span>` : ""}
+            </div>
+            <div class="task-actions">
+              <button class="edit" data-edit="${listIndex}-${taskIndex}">Edit</button>
+              <button class="delete" data-delete="${listIndex}-${taskIndex}">Delete</button>
+            </div>
+          </li>`).join("")}
+      </ul>`;
+    listsContainer.appendChild(listDiv);
+  });
+}
+render();
+
+/* --- Add list --- */
+function addList(){
+  const name = newListInput.value.trim();
+  if(!name) return;
+  data.push({name, tasks:[]});
+  newListInput.value="";
+  save(); render();
+}
+addListBtn.addEventListener("click", addList);
+newListInput.addEventListener("keypress", e=>{if(e.key==="Enter") addList();});
+
+/* --- Event delegation for tasks --- */
+listsContainer.addEventListener("click", e => {
+  const delList = e.target.dataset.delList;
+  if(delList !== undefined){
+    data.splice(delList,1);
+    save(); render();
+    return;
+  }
+  const addTask = e.target.dataset.addTask;
+  if(addTask !== undefined){
+    addTaskToList(addTask);
+    return;
+  }
+  const check = e.target.dataset.check;
+  if(check){
+    const [li, ti] = check.split("-").map(Number);
+    data[li].tasks[ti].completed = !data[li].tasks[ti].completed;
+    save(); render();
+    return;
+  }
+  const del = e.target.dataset.delete;
+  if(del){
+    const [li, ti] = del.split("-").map(Number);
+    data[li].tasks.splice(ti,1);
+    save(); render();
+    return;
+  }
+  const edit = e.target.dataset.edit;
+  if(edit){
+    const [li, ti] = edit.split("-").map(Number);
+    const newText = prompt("Edit task:", data[li].tasks[ti].text);
+    if(newText !== null){
+      data[li].tasks[ti].text = newText.trim() || data[li].tasks[ti].text;
+      save(); render();
+    }
+  }
+});
+
+/* --- Enter key for each task input --- */
+listsContainer.addEventListener("keypress", e=>{
+  if(e.key==="Enter"){
+    const attr = e.target.dataset.taskInput;
+    if(attr !== undefined){
+      addTaskToList(attr);
+    }
+  }
+});
+
+function addTaskToList(index){
+  const textInput = document.querySelector(`[data-task-input="${index}"]`);
+  const dateInput = document.querySelector(`[data-task-date="${index}"]`);
+  const text = textInput.value.trim();
+  if(!text) return;
+  data[index].tasks.push({text, datetime:dateInput.value, completed:false});
+  textInput.value=""; dateInput.value="";
+  save(); render();
+}
+
+</script>
+</body>
+</html>
